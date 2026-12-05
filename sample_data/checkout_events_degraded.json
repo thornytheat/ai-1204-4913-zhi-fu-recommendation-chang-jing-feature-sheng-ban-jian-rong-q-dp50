@@ -1,0 +1,114 @@
+{
+  "batch_id": "checkout_degraded_20261204_99",
+  "constant_offset_probe_values": [
+    100000.0,
+    100000.0000001,
+    100000.0000002,
+    100000.0000001,
+    100000.0
+  ],
+  "events": [
+    {
+      "event_id": "evt_d001_future_leak",
+      "request_ts": "2026-12-04T10:00:00Z",
+      "feature_as_of_ts": "2026-12-04T10:05:00Z",
+      "bill_settle_ts": "2026-12-04T12:30:00Z",
+      "schema_version": "v2.0",
+      "merchant_id": "MCH_COFFEE_01",
+      "category_id": "CAT_BEVERAGE",
+      "payload": {
+        "order_amount_yuan": 48.0,
+        "coupon_discount_yuan": 6.0,
+        "user_30d_pay_amount_yuan": 520.0,
+        "merchant_refund_rate_7d": 0.015,
+        "user_coupon_redeem_ratio": 0.37,
+        "device_risk_score": 0.13
+      }
+    },
+    {
+      "event_id": "evt_d002_severe_drift",
+      "request_ts": "2026-12-04T10:01:00Z",
+      "feature_as_of_ts": "2026-12-04T10:00:50Z",
+      "bill_settle_ts": "2026-12-04T08:00:00Z",
+      "schema_version": "v2.0",
+      "merchant_id": "MCH_DRIFT_88",
+      "category_id": "CAT_UNKNOWN",
+      "payload": {
+        "order_amount_yuan": 6800.0,
+        "coupon_discount_yuan": 390.0,
+        "user_30d_pay_amount_yuan": 39000.0,
+        "merchant_refund_rate_7d": 0.48,
+        "user_coupon_redeem_ratio": 0.96,
+        "device_risk_score": 0.94
+      }
+    },
+    {
+      "event_id": "evt_d003_severe_drift",
+      "request_ts": "2026-12-04T10:02:00Z",
+      "feature_as_of_ts": "2026-12-04T10:01:40Z",
+      "bill_settle_ts": "2026-12-04T08:05:00Z",
+      "schema_version": "v2.0",
+      "merchant_id": "MCH_DRIFT_88",
+      "category_id": "CAT_UNKNOWN",
+      "payload": {
+        "order_amount_yuan": 7200.0,
+        "coupon_discount_yuan": 410.0,
+        "user_30d_pay_amount_yuan": 41000.0,
+        "merchant_refund_rate_7d": 0.52,
+        "user_coupon_redeem_ratio": 0.95,
+        "device_risk_score": 0.91
+      }
+    },
+    {
+      "event_id": "evt_d004_severe_drift",
+      "request_ts": "2026-12-04T10:03:00Z",
+      "feature_as_of_ts": "2026-12-04T10:02:30Z",
+      "bill_settle_ts": "2026-12-04T08:10:00Z",
+      "schema_version": "v1.0",
+      "merchant_id": "MCH_COFFEE_01",
+      "category_id": "CAT_BEVERAGE",
+      "payload": {
+        "ord_amt_fen": 650000,
+        "cpn_disc_fen": 38000,
+        "u_pay_30d_fen": -9999,
+        "m_refund_bps_7d": 4900,
+        "u_redeem_pct": "N/A",
+        "dev_risk_100": 92.0
+      }
+    },
+    {
+      "event_id": "evt_d005_sentinel_missing",
+      "request_ts": "2026-12-04T10:04:00Z",
+      "feature_as_of_ts": "2026-12-04T10:03:45Z",
+      "bill_settle_ts": "2026-12-04T08:15:00Z",
+      "schema_version": "v1.0",
+      "merchant_id": "MCH_NEW_09",
+      "category_id": "CAT_DINING",
+      "payload": {
+        "ord_amt_fen": 9800,
+        "cpn_disc_fen": -999,
+        "u_pay_30d_fen": -1,
+        "m_refund_bps_7d": "NaN",
+        "u_redeem_pct": "",
+        "dev_risk_100": 17.5
+      }
+    },
+    {
+      "event_id": "evt_d006_invariance_anchor",
+      "request_ts": "2026-12-04T10:05:00Z",
+      "feature_as_of_ts": "2026-12-04T10:04:50Z",
+      "bill_settle_ts": "2026-12-04T08:20:00Z",
+      "schema_version": "v2.0",
+      "merchant_id": "MCH_FRESH_02",
+      "category_id": "CAT_GROCERY",
+      "payload": {
+        "order_amount_yuan": 142.0,
+        "coupon_discount_yuan": 18.0,
+        "user_30d_pay_amount_yuan": 980.0,
+        "merchant_refund_rate_7d": 0.021,
+        "user_coupon_redeem_ratio": 0.44,
+        "device_risk_score": 0.11
+      }
+    }
+  ]
+}

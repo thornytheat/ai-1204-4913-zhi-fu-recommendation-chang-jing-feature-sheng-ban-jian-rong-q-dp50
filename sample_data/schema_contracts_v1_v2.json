@@ -1,0 +1,67 @@
+{
+  "contracts": [
+    {
+      "contract_id": "checkout_coupon_v1",
+      "schema_version": "v1.0",
+      "effective_start_ts": "2026-01-01T00:00:00Z",
+      "effective_end_ts": "2026-06-01T00:00:00Z",
+      "status": "ACTIVE",
+      "feature_specs": [
+        {"name": "ord_amt_fen", "dtype": "float", "unit": "fen", "required": true},
+        {"name": "cpn_disc_fen", "dtype": "float", "unit": "fen", "required": true},
+        {"name": "u_pay_30d_fen", "dtype": "float", "unit": "fen", "required": false},
+        {"name": "m_refund_bps_7d", "dtype": "float", "unit": "bps", "required": false},
+        {"name": "u_redeem_pct", "dtype": "float", "unit": "pct", "required": false},
+        {"name": "dev_risk_100", "dtype": "float", "unit": "score_100", "required": false}
+      ],
+      "mapping_rules": [
+        {"op": "rename_scale", "source": "ord_amt_fen", "target": "order_amount_yuan", "scale": 0.01, "offset": 0.0},
+        {"op": "rename_scale", "source": "cpn_disc_fen", "target": "coupon_discount_yuan", "scale": 0.01, "offset": 0.0},
+        {"op": "rename_scale", "source": "u_pay_30d_fen", "target": "user_30d_pay_amount_yuan", "scale": 0.01, "offset": 0.0},
+        {"op": "rename_scale", "source": "m_refund_bps_7d", "target": "merchant_refund_rate_7d", "scale": 0.0001, "offset": 0.0},
+        {"op": "rename_scale", "source": "u_redeem_pct", "target": "user_coupon_redeem_ratio", "scale": 0.01, "offset": 0.0},
+        {"op": "rename_scale", "source": "dev_risk_100", "target": "device_risk_score", "scale": 0.01, "offset": 0.0},
+        {"op": "derive_ratio", "numerator": "coupon_discount_yuan", "denominator": "order_amount_yuan", "target": "discount_rate", "clip_min": 0.0, "clip_max": 0.95},
+        {"op": "derive_log1p", "source": "order_amount_yuan", "target": "log_order_amount"}
+      ]
+    },
+    {
+      "contract_id": "checkout_coupon_v2",
+      "schema_version": "v2.0",
+      "effective_start_ts": "2026-06-01T00:00:00Z",
+      "effective_end_ts": "2027-01-01T00:00:00Z",
+      "status": "ACTIVE",
+      "feature_specs": [
+        {"name": "order_amount_yuan", "dtype": "float", "unit": "yuan", "required": true},
+        {"name": "coupon_discount_yuan", "dtype": "float", "unit": "yuan", "required": true},
+        {"name": "user_30d_pay_amount_yuan", "dtype": "float", "unit": "yuan", "required": false},
+        {"name": "merchant_refund_rate_7d", "dtype": "float", "unit": "ratio", "required": false},
+        {"name": "user_coupon_redeem_ratio", "dtype": "float", "unit": "ratio", "required": false},
+        {"name": "device_risk_score", "dtype": "float", "unit": "ratio", "required": false}
+      ],
+      "mapping_rules": [
+        {"op": "identity", "source": "order_amount_yuan", "target": "order_amount_yuan"},
+        {"op": "identity", "source": "coupon_discount_yuan", "target": "coupon_discount_yuan"},
+        {"op": "identity", "source": "user_30d_pay_amount_yuan", "target": "user_30d_pay_amount_yuan"},
+        {"op": "identity", "source": "merchant_refund_rate_7d", "target": "merchant_refund_rate_7d"},
+        {"op": "identity", "source": "user_coupon_redeem_ratio", "target": "user_coupon_redeem_ratio"},
+        {"op": "identity", "source": "device_risk_score", "target": "device_risk_score"},
+        {"op": "derive_ratio", "numerator": "coupon_discount_yuan", "denominator": "order_amount_yuan", "target": "discount_rate", "clip_min": 0.0, "clip_max": 0.95},
+        {"op": "derive_log1p", "source": "order_amount_yuan", "target": "log_order_amount"}
+      ]
+    }
+  ],
+  "overlapping_candidate": {
+    "contract_id": "checkout_coupon_v2_hotfix",
+    "schema_version": "v2.1",
+    "effective_start_ts": "2026-05-15T00:00:00Z",
+    "effective_end_ts": "2026-09-01T00:00:00Z",
+    "status": "ACTIVE",
+    "feature_specs": [
+      {"name": "order_amount_yuan", "dtype": "float", "unit": "yuan", "required": true}
+    ],
+    "mapping_rules": [
+      {"op": "identity", "source": "order_amount_yuan", "target": "order_amount_yuan"}
+    ]
+  }
+}

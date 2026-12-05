@@ -1,0 +1,44 @@
+{
+  "policy_version": "2026.12.1",
+  "target_schema_version": "v2.0",
+  "sentinel_numeric_values": [-999.0, -9999.0, -1.0, 999999999.0],
+  "sentinel_string_tokens": ["", "NULL", "null", "NaN", "nan", "NONE", "N/A", "-"],
+  "non_negative_features": [
+    "order_amount_yuan",
+    "coupon_discount_yuan",
+    "user_30d_pay_amount_yuan",
+    "merchant_refund_rate_7d",
+    "user_coupon_redeem_ratio",
+    "device_risk_score"
+  ],
+  "welford_variance_eps": 1e-9,
+  "max_clock_skew_seconds": 5,
+  "psi_warn_threshold": 0.15,
+  "psi_severe_threshold": 0.25,
+  "psi_laplace_eps": 1e-4,
+  "calibration_temperature": 1.35,
+  "ood_confidence_gate": 0.58,
+  "ood_zscore_cap": 6.0,
+  "fallback_min_bucket_samples": 15,
+  "frame_feature_order": [
+    "order_amount_yuan",
+    "coupon_discount_yuan",
+    "discount_rate",
+    "user_30d_pay_amount_yuan",
+    "merchant_refund_rate_7d",
+    "user_coupon_redeem_ratio",
+    "device_risk_score",
+    "log_order_amount"
+  ],
+  "scoring_weights": {
+    "order_amount_yuan": 0.18,
+    "coupon_discount_yuan": 0.26,
+    "discount_rate": 0.34,
+    "user_30d_pay_amount_yuan": 0.14,
+    "merchant_refund_rate_7d": -0.42,
+    "user_coupon_redeem_ratio": 0.29,
+    "device_risk_score": -0.55,
+    "log_order_amount": 0.12
+  },
+  "scoring_bias": -0.08
+}

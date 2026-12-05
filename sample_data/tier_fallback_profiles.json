@@ -1,0 +1,138 @@
+{
+  "merchant_profiles": {
+    "MCH_COFFEE_01": {
+      "sample_count": 320,
+      "positive_count": 68,
+      "means": {
+        "order_amount_yuan": 42.0,
+        "coupon_discount_yuan": 6.0,
+        "discount_rate": 0.142,
+        "user_30d_pay_amount_yuan": 510.0,
+        "merchant_refund_rate_7d": 0.013,
+        "user_coupon_redeem_ratio": 0.36,
+        "device_risk_score": 0.14,
+        "log_order_amount": 3.76
+      }
+    },
+    "MCH_FRESH_02": {
+      "sample_count": 480,
+      "positive_count": 112,
+      "means": {
+        "order_amount_yuan": 135.0,
+        "coupon_discount_yuan": 16.0,
+        "discount_rate": 0.118,
+        "user_30d_pay_amount_yuan": 920.0,
+        "merchant_refund_rate_7d": 0.022,
+        "user_coupon_redeem_ratio": 0.41,
+        "device_risk_score": 0.11,
+        "log_order_amount": 4.91
+      }
+    },
+    "MCH_RETAIL_03": {
+      "sample_count": 210,
+      "positive_count": 49,
+      "means": {
+        "order_amount_yuan": 230.0,
+        "coupon_discount_yuan": 24.0,
+        "discount_rate": 0.104,
+        "user_30d_pay_amount_yuan": 1460.0,
+        "merchant_refund_rate_7d": 0.019,
+        "user_coupon_redeem_ratio": 0.48,
+        "device_risk_score": 0.13,
+        "log_order_amount": 5.44
+      }
+    },
+    "MCH_NEW_09": {
+      "sample_count": 5,
+      "positive_count": 0,
+      "means": {
+        "order_amount_yuan": 80.0
+      }
+    }
+  },
+  "category_profiles": {
+    "CAT_BEVERAGE": {
+      "sample_count": 2400,
+      "positive_count": 490,
+      "means": {
+        "order_amount_yuan": 45.0,
+        "coupon_discount_yuan": 6.5,
+        "discount_rate": 0.144,
+        "user_30d_pay_amount_yuan": 540.0,
+        "merchant_refund_rate_7d": 0.016,
+        "user_coupon_redeem_ratio": 0.35,
+        "device_risk_score": 0.15,
+        "log_order_amount": 3.83
+      }
+    },
+    "CAT_GROCERY": {
+      "sample_count": 3100,
+      "positive_count": 675,
+      "means": {
+        "order_amount_yuan": 124.0,
+        "coupon_discount_yuan": 15.0,
+        "discount_rate": 0.121,
+        "user_30d_pay_amount_yuan": 890.0,
+        "merchant_refund_rate_7d": 0.024,
+        "user_coupon_redeem_ratio": 0.40,
+        "device_risk_score": 0.12,
+        "log_order_amount": 4.83
+      }
+    },
+    "CAT_DINING": {
+      "sample_count": 1950,
+      "positive_count": 388,
+      "means": {
+        "order_amount_yuan": 92.0,
+        "coupon_discount_yuan": 11.0,
+        "discount_rate": 0.119,
+        "user_30d_pay_amount_yuan": 720.0,
+        "merchant_refund_rate_7d": 0.029,
+        "user_coupon_redeem_ratio": 0.31,
+        "device_risk_score": 0.17,
+        "log_order_amount": 4.53
+      }
+    },
+    "CAT_RETAIL": {
+      "sample_count": 2680,
+      "positive_count": 520,
+      "means": {
+        "order_amount_yuan": 215.0,
+        "coupon_discount_yuan": 22.0,
+        "discount_rate": 0.102,
+        "user_30d_pay_amount_yuan": 1380.0,
+        "merchant_refund_rate_7d": 0.021,
+        "user_coupon_redeem_ratio": 0.45,
+        "device_risk_score": 0.14,
+        "log_order_amount": 5.37
+      }
+    }
+  },
+  "global_baseline": {
+    "sample_count": 25000,
+    "positive_count": 4600,
+    "means": {
+      "order_amount_yuan": 112.0,
+      "coupon_discount_yuan": 14.5,
+      "discount_rate": 0.135,
+      "user_30d_pay_amount_yuan": 880.0,
+      "merchant_refund_rate_7d": 0.025,
+      "user_coupon_redeem_ratio": 0.38,
+      "device_risk_score": 0.16,
+      "log_order_amount": 4.48
+    }
+  },
+  "bucket_eval_samples": {
+    "MCH_COFFEE_01": [
+      {"y_true": 1, "y_score": 0.86},
+      {"y_true": 1, "y_score": 0.72},
+      {"y_true": 0, "y_score": 0.34},
+      {"y_true": 0, "y_score": 0.19}
+    ],
+    "MCH_EMPTY_POS_BUCKET": [
+      {"y_true": 0, "y_score": 0.42},
+      {"y_true": 0, "y_score": 0.28},
+      {"y_true": 0, "y_score": 0.11}
+    ]
+  }
+}

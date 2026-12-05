@@ -1,0 +1,14 @@
+[build-system]
+requires = []
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pay-risk-features"
+version = "1.0.0"
+description = "Checkout coupon recommendation feature schema upgrade compatibility, drift guard, and hierarchical fallback engine"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

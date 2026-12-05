@@ -1,0 +1,19 @@
+services:
+  pay-risk-features:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pay-risk-features-4913
+    ports:
+      - "${PAY_RISK_HOST_PORT:-18213}:8000"
+    environment:
+      PAY_RISK_HOST: "0.0.0.0"
+      PAY_RISK_PORT: "8000"
+      PAY_RISK_DB_PATH: "/app/data/pay_risk_features.sqlite3"
+      PAY_RISK_POLICY_PATH: "/app/configs/feature_compat_policy.json"
+    volumes:
+      - pay_risk_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  pay_risk_data:

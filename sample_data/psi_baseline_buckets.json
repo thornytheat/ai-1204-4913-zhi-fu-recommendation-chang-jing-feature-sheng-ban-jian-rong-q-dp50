@@ -1,0 +1,53 @@
+{
+  "baseline_id": "psi_base_2026q4",
+  "features": {
+    "order_amount_yuan": {
+      "edges": [0.0, 40.0, 90.0, 160.0, 300.0, 10000.0],
+      "expected_ratios": [0.22, 0.28, 0.24, 0.18, 0.08],
+      "mean": 112.0,
+      "std": 78.5
+    },
+    "coupon_discount_yuan": {
+      "edges": [0.0, 5.0, 12.0, 22.0, 40.0, 500.0],
+      "expected_ratios": [0.25, 0.30, 0.25, 0.14, 0.06],
+      "mean": 14.5,
+      "std": 10.2
+    },
+    "discount_rate": {
+      "edges": [0.0, 0.08, 0.14, 0.22, 0.35, 1.0],
+      "expected_ratios": [0.20, 0.32, 0.26, 0.16, 0.06],
+      "mean": 0.135,
+      "std": 0.065
+    },
+    "user_30d_pay_amount_yuan": {
+      "edges": [0.0, 300.0, 700.0, 1300.0, 2500.0, 50000.0],
+      "expected_ratios": [0.22, 0.28, 0.25, 0.17, 0.08],
+      "mean": 880.0,
+      "std": 540.0
+    },
+    "merchant_refund_rate_7d": {
+      "edges": [0.0, 0.015, 0.03, 0.06, 0.12, 1.0],
+      "expected_ratios": [0.30, 0.32, 0.22, 0.11, 0.05],
+      "mean": 0.025,
+      "std": 0.018
+    },
+    "user_coupon_redeem_ratio": {
+      "edges": [0.0, 0.20, 0.35, 0.50, 0.70, 1.0],
+      "expected_ratios": [0.20, 0.30, 0.26, 0.16, 0.08],
+      "mean": 0.38,
+      "std": 0.15
+    },
+    "device_risk_score": {
+      "edges": [0.0, 0.12, 0.25, 0.45, 0.70, 1.0],
+      "expected_ratios": [0.35, 0.32, 0.20, 0.09, 0.04],
+      "mean": 0.16,
+      "std": 0.11
+    },
+    "log_order_amount": {
+      "edges": [0.0, 3.7, 4.5, 5.1, 5.8, 12.0],
+      "expected_ratios": [0.22, 0.28, 0.24, 0.18, 0.08],
+      "mean": 4.48,
+      "std": 0.72
+    }
+  }
+}
