@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-VALID_CONTRACT_STATUSES: frozenset[str] = frozenset({"DRAFT", "ACTIVE", "RETIRED"})
+VALID_CONTRACT_STATUSES: frozenset[str] = frozenset({"DRAFT", "ACTIVE", "RETIRED", "WITHDRAWN"})
 
 
 class SchemaWindowOverlapError(ValueError):
@@ -14,6 +14,19 @@ class SchemaWindowOverlapError(ValueError):
     def __init__(self, message: str, conflicting_version: str = "") -> None:
         super().__init__(message)
         self.conflicting_version = conflicting_version
+
+
+class WithdrawnContractError(RuntimeError):
+    """Raised when a new request resolves to a contract that has been emergency-withdrawn."""
+
+    def __init__(self, contract_id: str, schema_version: str, withdrawal_id: str = "") -> None:
+        super().__init__(
+            f"Contract {schema_version} ({contract_id}) has been withdrawn"
+            + (f" by withdrawal {withdrawal_id}" if withdrawal_id else "")
+        )
+        self.contract_id = contract_id
+        self.schema_version = schema_version
+        self.withdrawal_id = withdrawal_id
 
 
 class OptimisticLockConflictError(RuntimeError):

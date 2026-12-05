@@ -17,7 +17,8 @@
   ├─► M4 psi_shift_detector       在线 PSI 漂移监测 + 温度校准置信门限 OOD 拒识 [SQLite WAL]
   ├─► M5 tier_fallback_imputer    商户→类目→全局三级兜底填充 + 空正样本桶安全度量
   ├─► M6 checkout_frame_builder   定序模型特征帧装配 + 动态 Padding 批不变性校验
-  └─► M7 feature_compat_ledger    跨模块升版谱系、降级与兜底率对账台账落盘 + 原子 JSON 导出 [SQLite WAL]
+  ├─► M7 feature_compat_ledger    跨模块升版谱系、降级与兜底率对账台账落盘 + 原子 JSON 导出 [SQLite WAL]
+  └─► M8 contract_withdrawal_comp 已生效契约紧急撤下 + 送达边界整批补偿（重跑/召回建议）+ 幂等可追溯补偿账 [SQLite WAL]
 ```
 
 ## 快速开始
@@ -45,6 +46,13 @@ PYTHONPATH=src python3 -m pay_risk_features.cli assemble --events-file sample_da
 
 # 查询与原子导出对账台账
 PYTHONPATH=src python3 -m pay_risk_features.cli ledger --export ./data/compat_ledger_export.json
+
+# 紧急撤下已生效契约（CAS 乐观锁 + 回退 ACTIVE 版本），可选立即补偿某污染批
+PYTHONPATH=src python3 -m pay_risk_features.cli withdraw \
+  --withdrawal-id wd_0001 --request-id req_0001 \
+  --contract-id checkout_coupon_v2 --expected-revision 1 \
+  --fallback-version v1.0 --reason "contaminated feature takedown" \
+  --compensate-batch checkout_norm_20261204_01
 ```
 
 ### 3. 启动 HTTP API 服务
@@ -72,6 +80,11 @@ curl -s http://127.0.0.1:18213/routes
 | `GET` | `/api/contracts` | 列出已注册的特征契约版本（支持 `?status=ACTIVE`） |
 | `POST` | `/api/contracts` | 注册新特征契约版本（生效窗重叠返回 `409`） |
 | `POST` | `/api/contracts/activate` | 基于乐观锁 `expected_revision` 激活/更新契约（冲突返回 `409`） |
+| `POST` | `/api/contracts/withdraw` | 单事务紧急撤下已生效契约并落盘撤回事件（同 `request_id` 幂等，冲突/撤回态返回 `409`） |
+| `GET` | `/api/withdrawals` | 列出紧急撤回事件（含污染/回退双 digest 与撤回 revision） |
+| `POST` | `/api/delivery/ack` | 登记帧推荐结果已送达，作为补偿范围裁定的送达边界 |
+| `POST` | `/api/compensation/run` | 按送达边界整批补偿：未送达整批重跑、已送达仅召回建议；同撤回/同批重试幂等 |
+| `GET` | `/api/compensation/entries` | 查询可追溯到原帧与撤回版本的补偿台账条目（支持 `?withdrawal_id=&batch_id=`） |
 | `GET` | `/api/drift` | 查询按契约版本持久化的 PSI 漂移降级标志 |
 | `POST` | `/api/features/assemble` | 执行完整特征升版映射、漂移守卫、三级兜底与特征帧装配 |
 | `POST` | `/api/features/degraded-drill` | 执行覆盖全部 8 项陷阱的退化批次演练 |

@@ -61,6 +61,60 @@ DDL_STATEMENTS: tuple[str, ...] = (
         recorded_at TEXT NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS withdrawal_events (
+        withdrawal_id TEXT PRIMARY KEY,
+        request_id TEXT NOT NULL UNIQUE,
+        contract_id TEXT NOT NULL,
+        schema_version TEXT NOT NULL,
+        prior_revision INTEGER NOT NULL,
+        withdrawn_revision INTEGER NOT NULL,
+        tainted_contract_digest TEXT NOT NULL,
+        fallback_schema_version TEXT NOT NULL,
+        fallback_contract_digest TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        status TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS batch_event_snapshots (
+        batch_id TEXT PRIMARY KEY,
+        contract_digest TEXT NOT NULL,
+        target_schema_version TEXT NOT NULL,
+        events_json TEXT NOT NULL,
+        recorded_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS frame_delivery_acks (
+        batch_id TEXT NOT NULL,
+        event_id TEXT NOT NULL,
+        acknowledged_at TEXT NOT NULL,
+        PRIMARY KEY (batch_id, event_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS compensation_entries (
+        idempotency_key TEXT PRIMARY KEY,
+        withdrawal_id TEXT NOT NULL,
+        withdrawal_revision INTEGER NOT NULL,
+        original_batch_id TEXT NOT NULL,
+        source_frame_event_id TEXT NOT NULL,
+        tainted_contract_digest TEXT NOT NULL,
+        fallback_contract_digest TEXT NOT NULL,
+        fallback_schema_version TEXT NOT NULL,
+        disposition TEXT NOT NULL,
+        entry_status TEXT NOT NULL,
+        replacement_batch_id TEXT,
+        recorded_at TEXT NOT NULL,
+        UNIQUE (withdrawal_id, original_batch_id, source_frame_event_id)
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_compensation_withdrawal
+    ON compensation_entries (withdrawal_id, original_batch_id)
+    """,
 )
 
 

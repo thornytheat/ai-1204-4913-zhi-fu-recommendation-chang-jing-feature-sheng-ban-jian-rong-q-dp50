@@ -6,6 +6,7 @@ from .contracts import (
     ContractUpdateRequest,
     OptimisticLockConflictError,
     SchemaWindowOverlapError,
+    WithdrawnContractError,
 )
 from .service import ContractVersionStoreService
 
@@ -16,4 +17,5 @@ __all__ = [
     "ContractVersionStoreService",
     "OptimisticLockConflictError",
     "SchemaWindowOverlapError",
+    "WithdrawnContractError",
 ]

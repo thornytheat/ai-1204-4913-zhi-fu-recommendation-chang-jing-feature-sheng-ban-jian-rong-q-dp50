@@ -229,6 +229,63 @@ class ContractVersionRegistry:
         assert updated is not None
         return _row_to_contract(updated)
 
+    def mark_withdrawn(
+        self,
+        contract_id: str,
+        expected_revision: int,
+    ) -> ContractRecord:
+        """Emergency-takedown CAS flip ACTIVE -> WITHDRAWN inside its own transaction."""
+        with self._db.transaction() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            return self.flip_withdrawn_with_connection(conn, contract_id, expected_revision)
+
+    def flip_withdrawn_with_connection(
+        self,
+        conn: sqlite3.Connection,
+        contract_id: str,
+        expected_revision: int,
+    ) -> ContractRecord:
+        """Flip status on a caller-owned IMMEDIATE transaction (shared-atomic variant)."""
+        existing = conn.execute(
+            "SELECT * FROM schema_contracts WHERE contract_id = ?",
+            (contract_id,),
+        ).fetchone()
+        if existing is None:
+            raise KeyError(f"Contract not found: {contract_id}")
+        current = _row_to_contract(existing)
+        if current.status == "WITHDRAWN":
+            # Idempotent re-drive: a withdrawn contract never flips back through this path.
+            return current
+        if current.revision != expected_revision:
+            raise OptimisticLockConflictError(
+                contract_id=contract_id,
+                expected_revision=expected_revision,
+                actual_revision=current.revision,
+            )
+        now_iso = utc_now_iso()
+        cursor = conn.execute(
+            """
+            UPDATE schema_contracts
+            SET status = 'WITHDRAWN',
+                revision = revision + 1,
+                updated_at = ?
+            WHERE contract_id = ? AND revision = ?
+            """,
+            (now_iso, contract_id, expected_revision),
+        )
+        if cursor.rowcount != 1:
+            raise OptimisticLockConflictError(
+                contract_id=contract_id,
+                expected_revision=expected_revision,
+                actual_revision=current.revision,
+            )
+        updated = conn.execute(
+            "SELECT * FROM schema_contracts WHERE contract_id = ?",
+            (contract_id,),
+        ).fetchone()
+        assert updated is not None
+        return _row_to_contract(updated)
+
     def get_by_version(self, schema_version: str) -> ContractRecord | None:
         with self._db.transaction() as conn:
             row = conn.execute(

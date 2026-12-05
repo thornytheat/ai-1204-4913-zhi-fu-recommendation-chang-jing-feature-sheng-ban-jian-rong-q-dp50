@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from pay_risk_features.contract_version_store.contracts import ContractRecord
+from pay_risk_features.contract_version_store.contracts import (
+    ContractRecord,
+    WithdrawnContractError,
+)
 from pay_risk_features.contract_version_store.service import ContractVersionStoreService
 
 from .contracts import AdaptedFeatureRecord, AdapterCacheStats, RawCheckoutEvent
@@ -41,6 +44,7 @@ class FeatureSchemaAdapterService:
         self,
         raw_event: dict[str, Any] | RawCheckoutEvent,
         target_version: str | None = None,
+        allow_withdrawn_source: bool = False,
     ) -> AdaptedFeatureRecord:
         event = (
             raw_event
@@ -48,7 +52,19 @@ class FeatureSchemaAdapterService:
             else RawCheckoutEvent.from_dict(raw_event)
         )
         source_contract = self.resolve_source_contract(event)
+        if source_contract.status == "WITHDRAWN" and not allow_withdrawn_source:
+            raise WithdrawnContractError(
+                source_contract.contract_id,
+                source_contract.schema_version,
+            )
         resolved_target = target_version or self.target_schema_version()
+        if resolved_target:
+            target_contract = self._contract_service.get_contract_by_version(resolved_target)
+            if target_contract.status == "WITHDRAWN":
+                raise WithdrawnContractError(
+                    target_contract.contract_id,
+                    target_contract.schema_version,
+                )
         plan = self._mapper.get_or_compile_plan(source_contract, resolved_target)
         return self._mapper.apply_plan(event, source_contract, plan)
 
@@ -56,8 +72,16 @@ class FeatureSchemaAdapterService:
         self,
         raw_events: list[dict[str, Any] | RawCheckoutEvent],
         target_version: str | None = None,
+        allow_withdrawn_source: bool = False,
     ) -> list[AdaptedFeatureRecord]:
-        return [self.adapt_event(item, target_version=target_version) for item in raw_events]
+        return [
+            self.adapt_event(
+                item,
+                target_version=target_version,
+                allow_withdrawn_source=allow_withdrawn_source,
+            )
+            for item in raw_events
+        ]
 
     def cache_stats(self) -> AdapterCacheStats:
         return self._mapper.cache_stats()

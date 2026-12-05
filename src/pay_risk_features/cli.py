@@ -15,9 +15,17 @@ from pay_risk_features.contract_version_store import (
     ContractVersionStoreService,
     OptimisticLockConflictError,
     SchemaWindowOverlapError,
+    WithdrawnContractError,
+)
+from pay_risk_features.contract_withdrawal_comp import (
+    ContractWithdrawalCompService,
+    InvalidFallbackContractError,
+    WithdrawalCompensationError,
+    WithdrawalEvent,
 )
 from pay_risk_features.core import (
     SchemaWalDatabase,
+    canonical_digest,
     default_policy_path,
     default_sample_dir,
     load_policy_config,
@@ -62,6 +70,7 @@ class PayRiskFeaturePipeline:
             drift_service=self.drift,
         )
         self.ledger = FeatureCompatLedgerService(self.db)
+        self.withdrawal_comp = ContractWithdrawalCompService(self.db)
 
     def ensure_sample_contracts(self) -> list[dict[str, Any]]:
         contracts_file = self.sample_dir / "schema_contracts_v1_v2.json"
@@ -75,12 +84,33 @@ class PayRiskFeaturePipeline:
         batch_id: str,
         events: list[dict[str, Any]],
         pad_to_batch_size: int = 6,
+        forced_target_version: str | None = None,
+        extra_lineage: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         self.ensure_sample_contracts()
-        active_contract = self.contracts.latest_active_contract()
-        target_version = active_contract.schema_version
+        if forced_target_version:
+            active_contract = self.contracts.get_contract_by_version(forced_target_version)
+            target_version = active_contract.schema_version
+        else:
+            active_contract = self.contracts.latest_active_contract()
+            target_version = active_contract.schema_version
 
-        adapted = self.adapter.adapt_batch(events, target_version=target_version)
+        # Snapshot the original raw events so an emergency withdrawal can later re-run
+        # the whole batch pinned to a fallback contract (no per-frame mixed-contract patch).
+        self.withdrawal_comp.record_batch_snapshot(
+            batch_id=batch_id,
+            contract_digest=active_contract.schema_digest,
+            target_schema_version=target_version,
+            events=events,
+        )
+
+        # A forced target version denotes an authorized compensation reprocess: the withdrawn
+        # contract may still serve as a historical *source* mapping, but never as the target.
+        adapted = self.adapter.adapt_batch(
+            events,
+            target_version=target_version,
+            allow_withdrawn_source=bool(forced_target_version),
+        )
         cleaned, welford_stats = self.cleaner.clean_batch(adapted, fit_stats=True)
         drift_flag, psi_metrics, ood_assessments = self.drift.evaluate_batch(
             cleaned_records=cleaned,
@@ -112,16 +142,19 @@ class PayRiskFeaturePipeline:
             )
             invariance_report = check.to_dict()
 
+        ledger_lineage: dict[str, Any] = {
+            "adapter_cache": self.adapter.cache_stats().to_dict(),
+            "padded_batch_size": padded_batch.batch_size,
+        }
+        if extra_lineage:
+            ledger_lineage.update(extra_lineage)
         ledger_record = self.ledger.record_batch(
             batch_id=batch_id,
             frames=frames,
             active_schema_version=target_version,
             contract_digest=active_contract.schema_digest,
             drift_flag=drift_flag,
-            extra_lineage={
-                "adapter_cache": self.adapter.cache_stats().to_dict(),
-                "padded_batch_size": padded_batch.batch_size,
-            },
+            extra_lineage=ledger_lineage,
         )
         bucket_metrics = {
             bid: rep.to_dict()
@@ -144,6 +177,74 @@ class PayRiskFeaturePipeline:
             "frames": [frame.to_dict() for frame in frames],
             "ledger": ledger_record.to_dict(),
         }
+
+    # ------------------------------------------------- emergency withdrawal workflow
+    def emergency_withdraw_contract(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Atomically take down an effective contract and persist the withdrawal event."""
+        event = self.withdrawal_comp.emergency_withdraw(payload)
+        # Revision/digest change evicts any stale adapter plan compiled under the tainted contract.
+        self.adapter.cache_stats()
+        return event.to_dict()
+
+    def _reprocess_tainted_batch(
+        self,
+        *,
+        original_batch_id: str,
+        events: list[dict[str, Any]],
+        fallback_schema_version: str,
+        withdrawal: WithdrawalEvent,
+    ) -> str:
+        """ReprocessRunner: whole-batch re-run pinned to one fallback contract version."""
+        replacement_batch_id = (
+            f"{original_batch_id}__reprocess_{withdrawal.withdrawal_id}"
+        )
+        self.process_batch(
+            batch_id=replacement_batch_id,
+            events=events,
+            forced_target_version=fallback_schema_version,
+            extra_lineage={
+                "compensation_for_batch": original_batch_id,
+                "withdrawal_id": withdrawal.withdrawal_id,
+                "withdrawal_revision": withdrawal.withdrawn_revision,
+                "tainted_contract_digest": withdrawal.tainted_contract_digest,
+                "fallback_contract_digest": withdrawal.fallback_contract_digest,
+            },
+        )
+        return replacement_batch_id
+
+    def acknowledge_batch_delivery(self, batch_id: str, event_ids: list[str]) -> None:
+        self.withdrawal_comp.acknowledge_batch_delivery(batch_id, event_ids)
+
+    def run_withdrawal_compensation(
+        self,
+        withdrawal_id: str,
+        batch_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Compensate one tainted batch (or all tainted batches) under a withdrawal."""
+        if batch_id:
+            report = self.withdrawal_comp.compensate_batch(
+                withdrawal_id=withdrawal_id,
+                batch_id=batch_id,
+                reprocess_runner=self._reprocess_tainted_batch,
+            )
+            return report.to_dict()
+        reports = self.withdrawal_comp.compensate_all_tainted(
+            withdrawal_id=withdrawal_id,
+            reprocess_runner=self._reprocess_tainted_batch,
+        )
+        return {
+            "withdrawal_id": withdrawal_id,
+            "batch_count": len(reports),
+            "reports": [report.to_dict() for report in reports],
+        }
+
+    def compensation_trace_digest(self, withdrawal_id: str) -> str:
+        """Deterministic digest covering all compensation lines for audit traceability."""
+        entries = [
+            entry.to_dict()
+            for entry in self.withdrawal_comp.list_compensation_entries(withdrawal_id=withdrawal_id)
+        ]
+        return canonical_digest(entries)
 
     def run_demo(self, export_path: Path | str | None = None) -> dict[str, Any]:
         with (self.sample_dir / "checkout_events_normal.json").open("r", encoding="utf-8") as handle:
@@ -277,6 +378,15 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_led = sub.add_parser("ledger", help="Inspect or atomically export reconciliation ledger")
     p_led.add_argument("--limit", type=int, default=20, help="Max batches to list")
     p_led.add_argument("--export", default=None, help="Atomic JSON export path")
+
+    p_wd = sub.add_parser("withdraw", help="Emergency-withdraw an effective contract")
+    p_wd.add_argument("--withdrawal-id", required=True, help="Unique withdrawal event id")
+    p_wd.add_argument("--request-id", required=True, help="Idempotency token for the takedown request")
+    p_wd.add_argument("--contract-id", required=True, help="contract_id to take down")
+    p_wd.add_argument("--expected-revision", type=int, required=True, help="CAS revision token")
+    p_wd.add_argument("--fallback-version", required=True, help="ACTIVE fallback schema_version")
+    p_wd.add_argument("--reason", default="emergency withdrawal", help="Takedown reason")
+    p_wd.add_argument("--compensate-batch", default=None, help="Optional tainted batch_id to compensate now")
     return parser
 
 
@@ -285,29 +395,54 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     pipeline = PayRiskFeaturePipeline(db_path=_resolve_db_path(args.db), policy_path=args.policy)
 
+    try:
+        output = _dispatch_command(pipeline, parser, args)
+    except (
+        OptimisticLockConflictError,
+        SchemaWindowOverlapError,
+        WithdrawnContractError,
+        WithdrawalCompensationError,
+        InvalidFallbackContractError,
+        KeyError,
+        LookupError,
+        ValueError,
+    ) as exc:
+        print(
+            json.dumps({"error": type(exc).__name__, "detail": str(exc)}, ensure_ascii=False, indent=2)
+        )
+        return 1
+
+    print(json.dumps(output, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _dispatch_command(
+    pipeline: "PayRiskFeaturePipeline",
+    parser: argparse.ArgumentParser,
+    args: argparse.Namespace,
+) -> dict[str, Any]:
     if args.command == "demo":
-        output = pipeline.run_demo(export_path=args.export)
-    elif args.command == "degraded":
-        output = pipeline.run_degraded_drill(export_path=args.export)
-    elif args.command == "activate":
+        return pipeline.run_demo(export_path=args.export)
+    if args.command == "degraded":
+        return pipeline.run_degraded_drill(export_path=args.export)
+    if args.command == "activate":
         pipeline.ensure_sample_contracts()
         if args.contract_file:
             with Path(args.contract_file).open("r", encoding="utf-8") as handle:
                 payload = json.load(handle)
             record = pipeline.contracts.register_contract(payload)
-            output = {"action": "registered", "contract": record.to_dict()}
-        elif args.contract_id:
-            record = pipeline.contracts.activate_contract(
+            return {"action": "registered", "contract": record.to_dict()}
+        if args.contract_id:
+            record = pipeline.activate_contract(
                 contract_id=args.contract_id,
                 expected_revision=args.expected_revision,
                 effective_start_ts=args.start_ts,
                 effective_end_ts=args.end_ts,
             )
-            output = {"action": "activated", "contract": record.to_dict()}
-        else:
-            active = [c.to_dict() for c in pipeline.contracts.list_contracts(status="ACTIVE")]
-            output = {"action": "listed_active", "contracts": active}
-    elif args.command == "assemble":
+            return {"action": "activated", "contract": record.to_dict()}
+        active = [c.to_dict() for c in pipeline.contracts.list_contracts(status="ACTIVE")]
+        return {"action": "listed_active", "contracts": active}
+    if args.command == "assemble":
         events_path = (
             Path(args.events_file)
             if args.events_file
@@ -316,29 +451,45 @@ def main(argv: list[str] | None = None) -> int:
         with events_path.open("r", encoding="utf-8") as handle:
             data = json.load(handle)
         batch_id = args.batch_id or str(data.get("batch_id", "cli_assembled_batch"))
-        output = pipeline.process_batch(
+        return pipeline.process_batch(
             batch_id=batch_id,
             events=list(data.get("events", [])),
             pad_to_batch_size=args.pad_size,
         )
-    elif args.command == "ledger":
+    if args.command == "ledger":
         pipeline.ensure_sample_contracts()
         export_report = (
             pipeline.ledger.export_ledger_json(args.export).to_dict()
             if args.export
             else None
         )
-        output = {
+        return {
             "overview": pipeline.ledger.aggregate_overview(),
             "batches": [b.to_dict() for b in pipeline.ledger.list_batches(limit=args.limit)],
             "export": export_report,
         }
-    else:
-        parser.error(f"Unknown command: {args.command}")
-        return 2
-
-    print(json.dumps(output, ensure_ascii=False, indent=2))
-    return 0
+    if args.command == "withdraw":
+        pipeline.ensure_sample_contracts()
+        withdrawal = pipeline.emergency_withdraw_contract(
+            {
+                "withdrawal_id": args.withdrawal_id,
+                "request_id": args.request_id,
+                "contract_id": args.contract_id,
+                "expected_revision": args.expected_revision,
+                "fallback_schema_version": args.fallback_version,
+                "reason": args.reason,
+            }
+        )
+        output: dict[str, Any] = {"action": "withdrawn", "withdrawal": withdrawal}
+        if args.compensate_batch:
+            output["compensation"] = pipeline.run_withdrawal_compensation(
+                args.withdrawal_id,
+                batch_id=args.compensate_batch,
+            )
+            output["trace_digest"] = pipeline.compensation_trace_digest(args.withdrawal_id)
+        return output
+    parser.error(f"Unknown command: {args.command}")
+    return {}
 
 
 if __name__ == "__main__":

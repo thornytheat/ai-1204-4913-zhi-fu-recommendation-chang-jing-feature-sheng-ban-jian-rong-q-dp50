@@ -21,6 +21,7 @@
 | `tier_fallback_imputer` | 商户级→类目级→全局基线三级分层兜底填充（联动漂移降级标志）与空正样本桶安全度量 | 模块门面 `service.py` | `src/pay_risk_features/tier_fallback_imputer/contracts.py` `src/pay_risk_features/tier_fallback_imputer/hierarchical_imputer.py` `src/pay_risk_features/tier_fallback_imputer/service.py` | `tests/test_tier_fallback_imputer.py` |
 | `checkout_frame_builder` | 装配定序收银台优惠推荐模型输入特征帧，保证 `batch=1` 与动态 Padding 拼批推理严格一致 | 模块门面 `service.py` | `src/pay_risk_features/checkout_frame_builder/contracts.py` `src/pay_risk_features/checkout_frame_builder/frame_assembler.py` `src/pay_risk_features/checkout_frame_builder/service.py` | `tests/test_checkout_frame_builder.py` |
 | `feature_compat_ledger` | 跨模块升版映射谱系、漂移降级与分层兜底率守恒对账台账落盘（SQLite WAL）与原子 JSON 导出 | 模块门面 `service.py` | `src/pay_risk_features/feature_compat_ledger/contracts.py` `src/pay_risk_features/feature_compat_ledger/reconciliation_ledger.py` `src/pay_risk_features/feature_compat_ledger/service.py` | `tests/test_feature_compat_ledger.py` |
+| `contract_withdrawal_comp` | 已生效契约紧急撤下（共享 IMMEDIATE 事务内 CAS 翻转 `ACTIVE→WITHDRAWN` + 撤回事件落盘）、送达边界整批补偿（重跑/召回建议）、新请求撤回隔离与幂等可追溯补偿台账 | 模块门面 `service.py` | `src/pay_risk_features/contract_withdrawal_comp/contracts.py` `src/pay_risk_features/contract_withdrawal_comp/withdrawal_store.py` `src/pay_risk_features/contract_withdrawal_comp/service.py` | `tests/test_contract_withdrawal_comp.py` |
 
 ## 3. 边界条件与可靠性设计
 
